@@ -1,0 +1,218 @@
+# Pré-requisitos: Instalação das Bibliotecas
+
+pip install SpeechRecognition
+
+pip install gTTS
+
+pip install playsound==1.2.2
+
+pip install wikipedia
+
+pip install PyAudio
+
+ Text-to-Speech  com gTTS
+
+from gtts import gTTS
+from playsound import playsound
+import os
+
+def falar(texto):
+    """
+    Função que converte texto em áudio e o reproduz.
+    """
+    try:
+        tts = gTTS(text=texto, lang='pt-br')
+
+
+        arquivo_audio = 'fala_temp.mp3'
+        tts.save(arquivo_audio)
+
+        print(f"Assistente: {texto}")
+        playsound(arquivo_audio)
+
+        os.remove(arquivo_audio)
+
+    except Exception as e:
+        print(f"Ocorreu um erro no módulo de fala: {e}")
+
+if __name__ == '__main__':
+    falar("Olá! Eu sou seu assistente virtual. Como posso ajudar hoje?")
+    falar("Testando a função de pesquisa na Wikipedia.")
+
+# Speech-to-Text com SpeechRecognition
+
+import speech_recognition as sr
+
+def ouvir_microfone():
+    """
+    Função que ouve o microfone e retorna o texto transcrito.
+    """
+    microfone = sr.Recognizer()
+
+    with sr.Microphone() as source:
+        microfone.adjust_for_ambient_noise(source)
+        print("Diga alguma coisa...")
+
+        audio = microfone.listen(source)
+
+    try:
+        texto = microfone.recognize_google(audio, language='pt-BR')
+        print(f"Você disse: {texto}")
+        return texto.lower()
+
+    except sr.UnknownValueError:
+        print("Não entendi o que você disse.")
+        return None
+
+    except sr.RequestError as e:
+        print(f"Não foi possível solicitar resultados do serviço de reconhecimento de fala; {e}")
+        return None
+
+if __name__ == '__main__':
+    comando_de_voz = ouvir_microfone()
+    if comando_de_voz:
+        print(f"Comando processado: {comando_de_voz}")
+
+# Inteligência e Execução de Comandos
+
+import wikipedia
+import webbrowser
+
+def falar(texto):
+    print(f"ASSISTENTE FALANDO: {texto}")
+
+
+def pesquisar_wikipedia(termo):
+    """
+    Pesquisa um termo na Wikipedia e retorna um resumo.
+    """
+    try:
+        wikipedia.set_lang('pt')
+        resultado = wikipedia.summary(termo, sentences=2)
+        falar("Segundo a Wikipedia...")
+        falar(resultado)
+    except wikipedia.exceptions.PageError:
+        falar(f"Desculpe, não encontrei a página para '{termo}' na Wikipedia.")
+    except wikipedia.exceptions.DisambiguationError as e:
+        falar(f"O termo '{termo}' é ambíguo. Por favor, seja mais específico. Opções: {e.options[:3]}")
+    except Exception as e:
+        falar(f"Ocorreu um erro ao pesquisar na Wikipedia: {e}")
+
+def abrir_youtube():
+    """
+    Abre o YouTube no navegador padrão.
+    """
+    falar("Abrindo o YouTube.")
+    webbrowser.open("https://www.youtube.com")
+
+def encontrar_farmacia():
+    """
+    Abre o Google Maps para encontrar a farmácia mais próxima.
+    """
+    falar("Encontrando a farmácia mais próxima de você.")
+    url = "https://www.google.com/maps/search/farmácia+mais+próxima"
+    webbrowser.open(url)
+
+# Juntando Tudo
+
+import speech_recognition as sr
+from gtts import gTTS
+from playsound import playsound
+import os
+import wikipedia
+import webbrowser
+
+def falar(texto):
+    """Converte texto em áudio e o reproduz."""
+    try:
+        tts = gTTS(text=texto, lang='pt-br')
+        arquivo_audio = 'fala_temp.mp3'
+        tts.save(arquivo_audio)
+        print(f"Assistente: {texto}")
+        playsound(arquivo_audio)
+        os.remove(arquivo_audio)
+    except Exception as e:
+        print(f"Erro no módulo de fala: {e}")
+
+def ouvir_microfone():
+    """Ouve o microfone e retorna o texto transcrito."""
+    microfone = sr.Recognizer()
+    with sr.Microphone() as source:
+        microfone.adjust_for_ambient_noise(source)
+        print("Aguardando comando...")
+        audio = microfone.listen(source)
+    try:
+        texto = microfone.recognize_google(audio, language='pt-BR')
+        print(f"Você disse: {texto}")
+        return texto.lower()
+    except sr.UnknownValueError:
+        return ""
+    except sr.RequestError:
+        falar("Desculpe, estou com problemas de conexão para te entender.")
+        return ""
+
+def processar_comandos(comando):
+    """Processa o comando de voz e executa a ação correspondente."""
+    if 'pesquisar por' in comando or 'o que é' in comando:
+        termo = comando.replace('pesquisar por', '').replace('o que é', '').strip()
+        if termo:
+            pesquisar_wikipedia(termo)
+        else:
+            falar("Por favor, diga o que você quer pesquisar.")
+
+    elif 'abrir o youtube' in comando:
+        abrir_youtube()
+
+    elif 'farmácia mais próxima' in comando or 'encontrar farmácia' in comando:
+        encontrar_farmacia()
+
+    elif 'encerrar' in comando or 'parar' in comando:
+        falar("Até logo!")
+        return True 
+    else:
+        falar("Desculpe, não entendi o comando. Pode repetir?")
+
+    return False 
+
+def pesquisar_wikipedia(termo):
+    try:
+        wikipedia.set_lang('pt')
+        resultado = wikipedia.summary(termo, sentences=2)
+        falar("Segundo a Wikipedia...")
+        falar(resultado)
+    except wikipedia.exceptions.PageError:
+        falar(f"Desculpe, não encontrei resultados para '{termo}'.")
+    except wikipedia.exceptions.DisambiguationError:
+        falar(f"O termo '{termo}' é muito genérico. Por favor, seja mais específico.")
+    except Exception as e:
+        falar(f"Ocorreu um erro ao pesquisar na Wikipedia.")
+
+def abrir_youtube():
+    falar("Abrindo o YouTube.")
+    webbrowser.open("https://www.youtube.com")
+
+def encontrar_farmacia():
+    falar("Encontrando a farmácia mais próxima para você.")
+    url = "https://www.google.com/maps/search/farmácia+mais+próxima"
+    webbrowser.open(url)
+
+
+if __name__ == '__main__':
+    falar("Sistema iniciado. Diga 'assistente' para me ativar.")
+
+    while True:
+        comando_ativacao = ouvir_microfone()
+
+        if "assistente" in comando_ativacao:
+            falar("Olá! Como posso ajudar?")
+            while True:
+                comando_usuario = ouvir_microfone()
+                if comando_usuario:
+                    encerrar = processar_comandos(comando_usuario)
+                    if encerrar or 'dispensar' in comando_usuario:
+                        if not encerrar:
+                            falar("Ok, estou à disposição.")
+                        break 
+                else:
+                   
+            print("\nAssistente em modo de espera. Diga 'assistente' para reativar.\n")
